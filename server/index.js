@@ -30,6 +30,10 @@ const upload = multer({
   limits: { fileSize: 25 * 1024 * 1024 },
 });
 
+app.get("/api/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
 // Chat endpoint
 app.post("/api/chat", async (req, res) => {
   try {
@@ -73,4 +77,5 @@ app.post("/api/ingest", upload.single("file"), async (req, res) => {
   }
 });
 
-app.listen(3001, () => console.log("🚀 Server running on port 3001"));
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));

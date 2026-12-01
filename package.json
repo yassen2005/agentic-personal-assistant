@@ -1,7 +1,8 @@
 {
-  "name": "agentic-rag-video",
+  "name": "agentic-personal-assistant",
   "private": true,
   "version": "1.0.0",
+  "description": "A full-stack agentic RAG personal assistant for chatting with PDF documents.",
   "scripts": {
     "dev": "concurrently -n server,client -c red,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "dev:server": "npm --prefix server run dev",

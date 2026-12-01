@@ -1,187 +1,265 @@
 # Agentic Personal Assistant
 
-A full-stack agentic RAG (Retrieval-Augmented Generation) application that allows users to upload PDF documents and chat with them using an intelligent AI agent.
+A full-stack **agentic RAG** (Retrieval-Augmented Generation) app for chatting with your PDF documents. Upload PDFs, ingest them into a vector database, and ask questions through an AI agent that decides when to search your knowledge base.
 
-## 🚀 Features
+## Features
 
-- **PDF Document Ingestion**: Upload and process PDF files into a vector database
-- **Agentic Chat**: Intelligent agent that decides when to search the knowledge base
-- **Conversation Memory**: Maintains context across multiple questions
-- **Modern UI**: ChatGPT-like interface with file upload capabilities
-- **Observability**: Integrated with LangSmith for monitoring and tracing
+- **PDF ingestion** - Upload PDF files, split them into chunks, embed them, and store them in Pinecone.
+- **Agentic chat** - A LangChain ReAct agent uses tool calling to search your knowledge base when needed.
+- **Conversation memory** - Session-based memory keeps context across messages in a chat thread.
+- **Modern UI** - React chat interface with PDF upload, markdown responses, and loading states.
+- **Observability-ready** - Optional LangSmith tracing for debugging agent/tool behavior.
 
-## 🏗️ Architecture
+## Tech Stack
 
-### Backend (Node.js/Express)
-- **Server**: Express.js API server with CORS and file upload support
-- **Agent**: LangChain ReAct agent with OpenAI GPT-4o
-- **Vector Database**: Pinecone for document storage and similarity search
-- **Embeddings**: Pinecone-hosted `llama-text-embed-v2` model
-- **Observability**: LangSmith for tracing and monitoring
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, Vite, React Markdown |
+| Backend | Node.js, Express, Multer |
+| AI / Agent | LangChain, OpenAI `gpt-4o`, LangGraph memory |
+| Vector DB | Pinecone + `llama-text-embed-v2` embeddings |
+| Observability | LangSmith (optional) |
 
-### Frontend (React/Vite)
-- **UI Framework**: React with Vite for fast development
-- **Styling**: ChatGPT-inspired dark theme interface
-- **File Upload**: Drag-and-drop PDF upload with progress feedback
-- **Chat Interface**: Real-time messaging with typing indicators
+## Project Structure
 
-## 📋 Prerequisites
+```text
+agentic-personal-assistant/
+├── client/                 # React + Vite frontend
+│   ├── src/
+│   │   ├── App.jsx         # Chat UI and upload logic
+│   │   ├── App.css         # App styles
+│   │   ├── index.css       # Global styles
+│   │   └── main.jsx        # React entry point
+│   ├── index.html
+│   └── package.json
+├── server/                 # Express backend
+│   ├── agent.js            # LangChain agent + memory
+│   ├── index.js            # API routes and server bootstrap
+│   ├── ingest.js           # PDF loading, chunking, embedding, upsert
+│   ├── tools.js            # Knowledge-base search tool
+│   ├── .env.example        # Server environment template
+│   └── package.json
+├── docs/                   # Project documentation
+├── .gitignore
+├── LICENSE
+├── package.json            # Root scripts
+└── README.md
+```
 
-- Node.js (v18 or higher)
-- npm or yarn
-- Pinecone account with index created
-- OpenAI API key
-- LangSmith account (optional, for observability)
+## How It Works
 
-## 🛠️ Setup
+### 1. Document ingestion
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd agentic-personal-assistant
-   ```
+1. The user selects a PDF in the frontend.
+2. The client sends it to `POST /api/ingest` as multipart form data.
+3. The server loads the PDF, splits text into chunks, generates embeddings, and upserts them into Pinecone.
 
-2. **Install dependencies**
-   ```bash
-   npm run install:all
-   ```
+### 2. Agentic chat
 
-3. **Environment Configuration**
-   ```bash
-   cp .env.example .env
-   ```
+1. The user sends a message to `POST /api/chat`.
+2. The LangChain agent receives the message with session-scoped memory.
+3. The agent decides whether to call the `search_knowledge_base` tool.
+4. If needed, the tool performs similarity search in Pinecone and returns relevant chunks.
+5. The agent generates a grounded response and returns it to the UI.
 
-   Edit `.env` with your API keys:
-   ```env
-   # LLM
-   OPENAI_API_KEY=your_openai_api_key
-   
-   # Vector DB (Pinecone)
-   PINECONE_API_KEY=your_pinecone_api_key
-   PINECONE_INDEX=your_pinecone_index_name
-   
-   # LangSmith tracing
-   LANGSMITH_TRACING=true
-   LANGSMITH_ENDPOINT=https://api.smith.langchain.com
-   LANGSMITH_API_KEY=langsmith_key
-   LANGSMITH_PROJECT="Project name"
-   ```
+## Prerequisites
 
-## 🚀 Running the Application
+- **Node.js** 18+ (recommended: latest LTS)
+- **npm**
+- **OpenAI API key**
+- **Pinecone account** with an index created
+- **LangSmith account** (optional, for tracing)
 
-### Development Mode
+> **Important:** The Pinecone index embedding configuration must be compatible with the embedding model used by this project: `llama-text-embed-v2`.
+
+## Getting Started
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/yassen2005/agentic-personal-assistant.git
+cd agentic-personal-assistant
+```
+
+### 2. Install dependencies
+
+Install everything from the repository root:
+
+```bash
+npm run install:all
+```
+
+### 3. Configure environment variables
+
+Create a server env file from the example:
+
+```bash
+cp server/.env.example server/.env
+```
+
+On Windows PowerShell:
+
+```powershell
+Copy-Item server/.env.example server/.env
+```
+
+Fill in `server/.env`:
+
+```env
+# Server
+PORT=3001
+
+# OpenAI
+OPENAI_API_KEY=your_openai_api_key
+
+# Pinecone
+PINECONE_API_KEY=your_pinecone_api_key
+PINECONE_INDEX=your_pinecone_index_name
+
+# LangSmith (optional - for tracing/observability)
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=your_langsmith_api_key
+LANGSMITH_PROJECT=agentic-personal-assistant
+```
+
+### 4. Run the app
+
+Start both client and server from the root:
+
 ```bash
 npm run dev
 ```
-This starts both the server (port 3001) and client (port 5173) concurrently.
 
-### Individual Services
+- Frontend: `http://localhost:5173`
+- Backend: `http://localhost:3001`
+
+You can also run services separately:
+
 ```bash
-# Server only
 npm run dev:server
-
-# Client only  
 npm run dev:client
 ```
 
-## 📁 Project Structure
+## Available Scripts
 
+### Root
+
+| Command | Description |
+|---|---|
+| `npm run install:all` | Install root, server, and client dependencies |
+| `npm run dev` | Run client and server concurrently |
+| `npm run dev:server` | Run only the backend |
+| `npm run dev:client` | Run only the frontend |
+| `npm run lint` | Run lint/format fixes for server and client |
+
+### Server (`server/`)
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start server in watch mode |
+| `npm run start` | Start server |
+| `npm run lint` | Lint server code |
+| `npm run format` | Format server code |
+
+### Client (`client/`)
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start Vite dev server |
+| `npm run build` | Build production frontend |
+| `npm run preview` | Preview production build |
+| `npm run lint` | Lint client code |
+
+## API Reference
+
+### `GET /api/health`
+
+Health check endpoint.
+
+**Response**
+
+```json
+{
+  "status": "ok"
+}
 ```
-agentic-personal-assistant/
-├── server/                 # Backend API server
-│   ├── index.js           # Express server and API routes
-│   ├── agent.js           # Agent logic and memory management
-│   ├── tools.js           # Knowledge base search tool
-│   ├── ingest.js          # PDF ingestion pipeline
-│   └── package.json       # Server dependencies
-├── client/                # Frontend React app
-│   ├── src/
-│   │   ├── App.jsx        # Main application component
-│   │   ├── App.css        # ChatGPT-like styling
-│   │   └── main.jsx       # React entry point
-│   └── package.json       # Client dependencies
-├── .env.example           # Environment variables template
-├── package.json           # Root package with scripts
-└── README.md              # This file
+
+### `POST /api/chat`
+
+Send a chat message to the agent.
+
+**Request body**
+
+```json
+{
+  "message": "What does the uploaded document say about X?",
+  "sessionId": "optional-session-id"
+}
 ```
 
-## 🔄 How It Works
+**Response**
 
-### Document Ingestion
-1. User uploads PDF via frontend
-2. Server receives file and extracts text using PDFLoader
-3. Text is split into chunks (1000 chars with 200 overlap)
-4. Chunks are converted to embeddings using Pinecone's model
-5. Embeddings are stored in Pinecone vector database
+```json
+{
+  "answer": "..."
+}
+```
 
-### Chat Flow
-1. User sends a message
-2. Agent receives message with conversation history
-3. Agent decides whether to search the knowledge base
-4. If needed, searches Pinecone for relevant document chunks
-5. Agent uses retrieved context to generate response
-6. Response is sent back to user and added to conversation history
+### `POST /api/ingest`
 
-## 🔧 Key Components
+Upload and ingest a PDF document.
 
-### Agent (`server/agent.js`)
-- ReAct agent using LangChain's `createAgent`
-- MemorySaver for conversation persistence
-- Tool calling for knowledge base search
+- **Content-Type:** `multipart/form-data`
+- **Field:** `file` (PDF)
 
-### Search Tool (`server/tools.js`)
-- Pinecone vector store integration
-- Similarity search with top-k results
-- Lazy initialization for environment variables
+**Response**
 
-### Ingestion Pipeline (`server/ingest.js`)
-- PDF text extraction and chunking
-- Batch processing (96 chunks per API call)
-- Pinecone upsert operations
+```json
+{
+  "ok": true
+}
+```
 
-### Frontend (`client/src/App.jsx`)
-- React state management for chat and upload
-- File upload with progress feedback
-- Real-time chat interface with auto-scroll
+## Configuration Notes
 
-## 🐛 Troubleshooting
+- **Port:** The backend defaults to `3001`. Override with `PORT` in `server/.env`.
+- **CORS:** The server currently enables CORS for local development.
+- **Uploads:** Only PDF files are accepted; max upload size is 25 MB.
+- **Memory:** Chat memory is in-process via `MemorySaver`. Restarting the server clears conversation memory.
+- **Embeddings:** Ingestion and retrieval both use `llama-text-embed-v2`. Keep them aligned.
 
-### Common Issues
+## Troubleshooting
 
-1. **Connection Refused Error**
-   - Ensure server is running on port 3001
-   - Check for port conflicts: `lsof -i :3001`
+### `Missing PINECONE_API_KEY` / `Missing PINECONE_INDEX`
+Make sure `server/.env` exists and contains valid Pinecone credentials.
 
-2. **Environment Variables Missing**
-   - Verify `.env` file exists in server directory
-   - Check all required API keys are set
+### Chat returns errors or empty answers
+- Confirm `OPENAI_API_KEY` is valid.
+- Confirm the server is running and reachable.
+- Check server logs for agent/tool errors.
 
-3. **Pinecone API Errors**
-   - Verify Pinecone index exists
-   - Check API key permissions
-   - Ensure embedding model matches ingestion/retrieval
+### Upload fails
+- Ensure the file is a PDF.
+- Ensure the file is under 25 MB.
+- Confirm Pinecone index exists and is configured for the embedding model used.
 
-4. **Dependency Installation Errors**
-   - Use `--legacy-peer-deps` flag for peer dependency conflicts
-   - Clear node_modules and reinstall if needed
+### Frontend cannot reach backend
+- Start both apps with `npm run dev`.
+- Check that Vite proxy targets the same port as the backend (`3001` by default).
 
-## 📚 Technologies Used
+## Documentation
 
-- **Backend**: Node.js, Express.js, Multer
-- **Frontend**: React, Vite
-- **AI/ML**: LangChain, OpenAI GPT-4o
-- **Vector DB**: Pinecone
-- **Observability**: LangSmith
-- **Development**: Concurrently, ESLint
+Additional docs are available in [`docs/`](./docs):
 
-## 🤝 Contributing
+- [Architecture](./docs/architecture.md)
+- [API](./docs/api.md)
+- [Development](./docs/development.md)
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+## Contributing
 
-## 📄 License
+Contributions are welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before opening a pull request.
 
-This project is licensed under the MIT License.
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
